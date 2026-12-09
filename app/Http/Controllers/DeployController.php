@@ -28,6 +28,19 @@ class DeployController extends Controller
     {
         abort_unless(hash_equals(self::token(), (string) $request->header('X-Deploy-Token')), 404);
 
+        try {
+            return $this->run($request);
+        } catch (\Throwable $e) {
+            // Only GitHub (with the secret) sees this, so it may say what went wrong. Passwords are hidden.
+            $msg = preg_replace('/(password|pwd)[^,;)]*/i', '$1=***', $e->getMessage());
+
+            return response()->json(['ok' => false, 'error' => get_class($e) . ': ' . $msg, 'where' => basename($e->getFile()) . ':' . $e->getLine(),
+                'checks' => ['storage_writable' => is_writable(storage_path()), 'logs_writable' => is_writable(storage_path('logs')), 'cache_writable' => is_writable(base_path('bootstrap/cache')), 'db' => config('database.default'), 'php' => PHP_VERSION]], 500);
+        }
+    }
+
+    private function run(Request $request)
+    {
         $lock = storage_path('app/installed.lock');
         Artisan::call('migrate', ['--force' => true]);
         $out = trim(Artisan::output());
