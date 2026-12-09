@@ -94,6 +94,19 @@ check(can is None or "utm" not in can.group(1), "tracking parameters never in ca
 c, h, hd = get("/this-page-does-not-exist")
 check(c == 404 and "noindex" in (meta(h, "name", "robots") or ""), "missing page returns a real 404 (noindex)")
 
+# Addresses never show .php or .html
+for p, want in [("/how-it-works.html", "/how-it-works"), ("/how-it-works.php", "/how-it-works"), ("/index.php/blog", "/blog"), ("/index.php", "/"), ("/contact/", "/contact")]:
+    r = urllib.request.Request(B + p, headers={"User-Agent": "seo-audit"})
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k): return None
+    try:
+        urllib.request.build_opener(NoRedirect).open(r); code, loc = 200, ""
+    except urllib.error.HTTPError as e:
+        code, loc = e.code, e.headers.get("Location", "")
+    check(code == 301 and urllib.parse.urlparse(loc).path == want, f"{p} moves to {want} (301)")
+for u in urls:
+    check(not re.search(r"\.(php|html?)(\?|$)", urllib.parse.urlparse(u).path), f"no file ending in sitemap address {u}")
+
 # Share picture and icons
 og = meta(get("/")[1], "property", "og:image")
 try:

@@ -4,6 +4,12 @@
 Website sirf GitHub se live jaati hai, aur sirf tab jab GitHub par **Website checks** green ho
 (repo > Actions tab). Laal (fail) ho toh live nahi karna.
 
+## 1a. Seedha GitHub se server (auto deploy)
+`.github/workflows/deploy.yml`: checks green hote hi naya version **test** app par khud chala jaata hai.
+**Live** par sirf tab jab Jiten GitHub > Actions > Deploy > Run workflow > `live` chune
+(aur us version ke checks green hon). Server details GitHub > Settings > Environments (`test`, `live`)
+mein secrets: `SSH_HOST`, `SSH_USER`, `SSH_PASSWORD`, `ENV_FILE`. Claude Cloudways ko kabhi nahi kholta.
+
 ## 1b. Test copy (staging) pehle
 Cloudways par ek alag app, uske apne `*.cloudwaysapps.com` address par. Same GitHub repo, same steps
 (neeche section 2), bas `.env` mein:

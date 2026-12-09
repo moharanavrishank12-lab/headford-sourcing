@@ -29,4 +29,3 @@ yarn-error.log
 !/public/uploads/.htaccess
 !/public/uploads/.gitkeep
 /storage/app/installed.lock
-/.htaccess.root

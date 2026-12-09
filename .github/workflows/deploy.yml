@@ -1,0 +1,101 @@
+name: Deploy
+
+# TEST copy: goes up by itself every time "Website checks" passes on main.
+# LIVE site: only when Jiten presses "Run workflow" and picks "live".
+# Server details live in GitHub > Settings > Environments (test / live) as secrets:
+#   SSH_HOST, SSH_USER, SSH_PASSWORD  (Cloudways > Application > Access Details > Application Credentials)
+#   ENV_FILE                           (the whole private .env file, pasted as it is)
+on:
+  workflow_run:
+    workflows: ["Website checks"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Where to send this version"
+        type: choice
+        options: [test, live]
+        default: test
+
+concurrency:
+  group: deploy-${{ github.event.inputs.target || 'test' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: ${{ github.event.inputs.target || 'test' }}
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSHPASS: ${{ secrets.SSH_PASSWORD }}
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - name: Server details present?
+        id: ready
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSHPASS" ] || [ -z "$ENV_FILE" ]; then
+            echo "::notice::Server secrets are not set for this environment yet. Nothing was sent."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Live only from a version that passed the checks
+        if: steps.ready.outputs.ok == 'true' && github.event.inputs.target == 'live'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          ok=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$sha&status=success" --jq '[.workflow_runs[] | select(.name=="Website checks")] | length')
+          if [ "$ok" = "0" ]; then echo "::error::This version has no green 'Website checks' run. Not sending it live."; exit 1; fi
+
+      - name: Prepare files
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y sshpass rsync > /dev/null
+          printf '%s\n' "$ENV_FILE" > .env
+          grep -q '^APP_KEY=base64:' .env || { echo "::error::ENV_FILE has no APP_KEY"; exit 1; }
+          cp .htaccess.root .htaccess
+
+      - name: Send files to the server
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          SSH="sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20"
+          rsync -rlz --delete --chmod=D755,F644 -e "$SSH" \
+            --exclude '.git/' --exclude '.github/' --exclude 'tests/' --exclude 'node_modules/' \
+            --exclude '/database/*.sqlite' --exclude '/storage/logs/*.log' \
+            --exclude '/storage/framework/sessions/*' --exclude '/storage/framework/cache/data/*' --exclude '/storage/framework/views/*' \
+            --exclude '/storage/app/installed.lock' --exclude '/storage/app/private/' \
+            --exclude '/public/uploads/products/' --exclude '/public/uploads/rfqs/' --exclude '/public/uploads/media/' \
+            ./ "$SSH_USER@$SSH_HOST:public_html/"
+          $SSH "$SSH_USER@$SSH_HOST" 'chmod 600 public_html/.env'
+
+      - name: Update database and caches
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          sshpass -e ssh -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" 'set -e; cd public_html
+            mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs public/uploads
+            php artisan migrate --force
+            if [ ! -f storage/app/installed.lock ]; then php artisan db:seed --force && date > storage/app/installed.lock; echo "First install done"; fi
+            php artisan optimize:clear'
+
+      - name: Check the site answers
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          url=$(grep '^APP_URL=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
+          pw=$(grep '^STAGING_PASSWORD=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
+          auth=""; [ -n "$pw" ] && auth="-u headford:$pw"
+          for p in /up / /how-it-works /landed-cost-calculator /blog /login; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' $auth "$url$p")
+            echo "$p -> $code"; [ "$code" = "200" ] || { echo "::error::$p answered $code"; exit 1; }
+          done
+          echo "::notice::Deployed to $url"
