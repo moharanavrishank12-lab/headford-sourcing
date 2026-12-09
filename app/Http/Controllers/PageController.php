@@ -189,6 +189,9 @@ class PageController extends Controller
 
     public function robots()
     {
+        if (config('importsetu.staging_password') !== '') {
+            return response("User-agent: *\nDisallow: /\n", 200, ['Content-Type' => 'text/plain']);
+        }
         $body = "User-agent: *\nDisallow: /admin\nDisallow: /supplier/\nDisallow: /dashboard\nDisallow: /requests\nDisallow: /orders\nDisallow: /account\nDisallow: /install\nDisallow: /team-report\nAllow: /supplier/register\n\nSitemap: " . route('sitemap') . "\n";
 
         return response($body, 200, ['Content-Type' => 'text/plain']);

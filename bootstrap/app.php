@@ -17,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.secure' => \App\Http\Middleware\AdminSecurity::class,
             'verified.ifneeded' => \App\Http\Middleware\VerifiedIfRequired::class,
         ]);
-        $middleware->web(prepend: [\App\Http\Middleware\CanonicalHost::class]);
+        $middleware->web(prepend: [\App\Http\Middleware\StagingLock::class, \App\Http\Middleware\CanonicalHost::class]);
         $middleware->web(append: [\App\Http\Middleware\EnsureActive::class, \App\Http\Middleware\SecurityHeaders::class]);
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn ($request) => $request->user()?->homeRoute() ?? '/');

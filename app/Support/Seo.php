@@ -49,6 +49,10 @@ class Seo
 
     public static function robots(): string
     {
+        if (config('importsetu.staging_password') !== '') {
+            return 'noindex,nofollow';
+        }
+
         return self::indexable() ? 'index,follow,max-image-preview:large,max-snippet:-1' : 'noindex,follow';
     }
 

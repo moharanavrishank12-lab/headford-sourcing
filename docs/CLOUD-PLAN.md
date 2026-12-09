@@ -4,6 +4,13 @@
 Website sirf GitHub se live jaati hai, aur sirf tab jab GitHub par **Website checks** green ho
 (repo > Actions tab). Laal (fail) ho toh live nahi karna.
 
+## 1b. Test copy (staging) pehle
+Cloudways par ek alag app, uske apne `*.cloudwaysapps.com` address par. Same GitHub repo, same steps
+(neeche section 2), bas `.env` mein:
+`APP_URL=https://<test-app-address>` aur `STAGING_PASSWORD=<koi lamba password>`.
+Har page user `headford` + woh password maangta hai, aur Google ko kuch index nahi karne diya jaata.
+Sab check karne ke baad live app banta hai (STAGING_PASSWORD khaali).
+
 ## 2. Pehli baar live (Jiten ke "haan" ke baad)
 1. Cloudways > Application > **Application Settings**: webroot `public_html/public`.
 2. Cloudways > Application > **Deployment via Git** > *Generate SSH keys* > key copy karo.
