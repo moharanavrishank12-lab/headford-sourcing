@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "importsetu/platform",
+    "name": "headford/sourcing",
     "type": "project",
-    "description": "ImportSetu - China to India import sourcing platform",
+    "description": "HeadFord Sourcing - verified Indian factories for US ecommerce brands",
     "keywords": [
         "laravel",
         "framework"

@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->web(prepend: [\App\Http\Middleware\StagingLock::class, \App\Http\Middleware\CanonicalHost::class]);
         $middleware->prepend(\App\Http\Middleware\CleanUrls::class);
-        $middleware->validateCsrfTokens(except: ['deploy/finish', 'autopilot/tick', 'api/teams/*']);
+        $middleware->validateCsrfTokens(except: ['deploy/finish', 'autopilot/tick', 'api/ops/*']);
         $middleware->web(append: [\App\Http\Middleware\EnsureActive::class, \App\Http\Middleware\SecurityHeaders::class]);
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn ($request) => $request->user()?->homeRoute() ?? '/');

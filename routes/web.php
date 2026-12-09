@@ -19,15 +19,8 @@ Route::post('/deploy/finish', [\App\Http\Controllers\DeployController::class, 'f
 // Autopilot tick (secret header): the teams' fixed daily work, done by the site
 Route::post('/autopilot/tick', \App\Http\Controllers\AutopilotTickController::class)->middleware('throttle:autopilot')->name('autopilot.tick');
 
-// AI teams' door into the company database (secret token; JSON)
-Route::prefix('api/teams')->middleware('throttle:teamapi')->controller(\App\Http\Controllers\TeamApiController::class)->group(function () {
-    Route::get('/brain', 'brain');
-    Route::get('/items', 'items');
-    Route::post('/items', 'saveItems');
-    Route::post('/notes/{kind}', 'addNotes')->where('kind', 'learnings|suggestions');
-    Route::post('/review', 'review');
-    Route::post('/runs', 'logRun');
-});
+// HeadFord Ops (separate app) may hand over a guide as a blog draft only (secret token)
+Route::post('/api/ops/blog-draft', [\App\Http\Controllers\OpsLinkController::class, 'blogDraft'])->middleware('throttle:teamapi');
 
 // Daily numbers for the AI teams (secret token, read-only)
 Route::get('/team-report', \App\Http\Controllers\TeamReportController::class)->middleware('throttle:teamreport')->name('team.report');
@@ -111,16 +104,6 @@ Route::middleware(['auth', 'admin', 'admin.secure'])->prefix('admin')->name('adm
     Route::post('/autopilot', [\App\Http\Controllers\Admin\AutopilotController::class, 'settings'])->name('autopilot.settings');
     Route::post('/autopilot/run/{job}', [\App\Http\Controllers\Admin\AutopilotController::class, 'runNow'])->where('job', '[a-z_]+')->middleware('throttle:autopilotrun')->name('autopilot.run');
     Route::get('/autopilot/runs/{run}', [\App\Http\Controllers\Admin\AutopilotController::class, 'show'])->name('autopilot.show');
-    Route::get('/teams', [\App\Http\Controllers\Admin\TeamsController::class, 'dashboard'])->name('teams');
-    Route::get('/teams/work', [\App\Http\Controllers\Admin\TeamsController::class, 'items'])->name('teams.items');
-    Route::get('/teams/work/{item}', [\App\Http\Controllers\Admin\TeamsController::class, 'show'])->name('teams.item');
-    Route::post('/teams/work/{item}', [\App\Http\Controllers\Admin\TeamsController::class, 'decide'])->name('teams.decide');
-    Route::post('/teams/work/{item}/blog', [\App\Http\Controllers\Admin\TeamsController::class, 'toBlog'])->name('teams.toblog');
-    Route::get('/teams/brain', [\App\Http\Controllers\Admin\TeamsController::class, 'brain'])->name('teams.brain');
-    Route::post('/teams/brain', [\App\Http\Controllers\Admin\TeamsController::class, 'saveNote'])->name('teams.note.store');
-    Route::post('/teams/brain/{note}', [\App\Http\Controllers\Admin\TeamsController::class, 'saveNote'])->name('teams.note.update');
-    Route::delete('/teams/brain/{note}', [\App\Http\Controllers\Admin\TeamsController::class, 'deleteNote'])->name('teams.note.delete');
-    Route::get('/teams/log', [\App\Http\Controllers\Admin\TeamsController::class, 'runs'])->name('teams.runs');
     Route::get('/updates', [\App\Http\Controllers\Admin\MaintenanceController::class, 'show'])->name('maintenance');
     Route::post('/updates', [\App\Http\Controllers\Admin\MaintenanceController::class, 'update'])->middleware('throttle:maintenance')->name('maintenance.update');
     Route::post('/two-factor', [TwoFactorController::class, 'confirm'])->middleware('throttle:twofactor')->name('2fa.confirm');

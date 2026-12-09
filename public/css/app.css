@@ -329,12 +329,3 @@ body:has(.wa-float) .site-footer { padding-bottom: 88px; }
   .factory-strip a span { text-decoration: underline; text-decoration-color: var(--blue-line); text-underline-offset: 3px; }
 }
 
-/* AI teams */
-.bars { display: flex; gap: 6px; align-items: flex-end; overflow-x: auto; padding-top: 8px; }
-.bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 38px; }
-.bar { width: 26px; background: var(--blue); border: 1px solid var(--blue-line); border-radius: 6px 6px 0 0; }
-.bar-n { font-size: .8rem; font-weight: 700; min-height: 1em; }
-.bar-d { font-size: .72rem; color: var(--muted, #555); white-space: nowrap; }
-.brain-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; }
-.brain-row textarea { min-height: 44px; }
-@media (max-width: 700px) { .brain-row { grid-template-columns: 1fr; } }
