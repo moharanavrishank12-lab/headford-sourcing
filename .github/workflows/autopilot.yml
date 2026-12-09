@@ -1,0 +1,34 @@
+name: Autopilot
+
+# Every 15 minutes: asks each site (test and live) to run the teams' fixed work that is due.
+# Uses the same environment secret as Deploy (ENV_FILE); skips a site whose secrets are not set.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  tick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [test, live]
+    environment: ${{ matrix.site }}
+    env:
+      ENV_FILE: ${{ secrets.ENV_FILE }}
+    steps:
+      - name: Tick
+        run: |
+          if [ -z "$ENV_FILE" ]; then echo "::notice::No settings for ${{ matrix.site }} yet. Skipped."; exit 0; fi
+          printf '%s\n' "$ENV_FILE" > site.env
+          url=$(grep '^APP_URL=' site.env | cut -d= -f2- | tr -d '"' | tr -d '\r' | sed 's#/*$##')
+          pw=$(grep '^STAGING_PASSWORD=' site.env | cut -d= -f2- | tr -d '"' | tr -d '\r')
+          key=$(grep '^APP_KEY=' site.env | cut -d= -f2- | tr -d '"' | tr -d '\r')
+          rm -f site.env
+          token=$(python3 -c "import hmac,hashlib,base64,sys; k=sys.argv[1]; k=base64.b64decode(k[7:]) if k.startswith('base64:') else k.encode(); print(hmac.new(k,b'headford-autopilot-tick',hashlib.sha256).hexdigest())" "$key")
+          auth=""; [ -n "$pw" ] && auth="-u headford:$pw"
+          code=$(curl -s -m 60 -o out.json -w '%{http_code}' $auth -X POST -H "X-Autopilot-Token: $token" -H "Accept: application/json" "$url/autopilot/tick")
+          echo "tick -> $code"; head -c 1000 out.json; echo
+          [ "$code" = "200" ] || { echo "::error::Autopilot tick answered $code"; exit 1; }

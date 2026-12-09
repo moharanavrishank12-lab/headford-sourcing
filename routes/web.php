@@ -16,6 +16,9 @@ Route::get('/install', InstallController::class)->middleware('throttle:10,1');
 // Finishing step of the GitHub deploy (secret header, no page)
 Route::post('/deploy/finish', [\App\Http\Controllers\DeployController::class, 'finish'])->middleware('throttle:10,1')->name('deploy.finish');
 
+// Autopilot tick (secret header): the teams' fixed daily work, done by the site
+Route::post('/autopilot/tick', \App\Http\Controllers\AutopilotTickController::class)->middleware('throttle:20,1')->name('autopilot.tick');
+
 // Daily numbers for the AI teams (secret token, read-only)
 Route::get('/team-report', \App\Http\Controllers\TeamReportController::class)->middleware('throttle:30,1')->name('team.report');
 
@@ -94,6 +97,10 @@ Route::middleware(['auth', 'role:vendor', 'verified.ifneeded'])->prefix('supplie
 // Admin panel
 Route::middleware(['auth', 'admin', 'admin.secure'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/two-factor', [TwoFactorController::class, 'setup'])->name('2fa.setup');
+    Route::get('/autopilot', [\App\Http\Controllers\Admin\AutopilotController::class, 'index'])->name('autopilot');
+    Route::post('/autopilot', [\App\Http\Controllers\Admin\AutopilotController::class, 'settings'])->name('autopilot.settings');
+    Route::post('/autopilot/run/{job}', [\App\Http\Controllers\Admin\AutopilotController::class, 'runNow'])->where('job', '[a-z_]+')->middleware('throttle:10,1')->name('autopilot.run');
+    Route::get('/autopilot/runs/{run}', [\App\Http\Controllers\Admin\AutopilotController::class, 'show'])->name('autopilot.show');
     Route::get('/updates', [\App\Http\Controllers\Admin\MaintenanceController::class, 'show'])->name('maintenance');
     Route::post('/updates', [\App\Http\Controllers\Admin\MaintenanceController::class, 'update'])->middleware('throttle:5,1')->name('maintenance.update');
     Route::post('/two-factor', [TwoFactorController::class, 'confirm'])->middleware('throttle:twofactor')->name('2fa.confirm');

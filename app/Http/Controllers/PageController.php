@@ -122,6 +122,14 @@ class PageController extends Controller
             return back()->withErrors(['name' => 'Please complete the security check.'])->withInput();
         }
         Enquiry::create($data + ['source' => 'contact']);
+        // Autopilot: instant "we got your message" email (switch off in Admin > Autopilot).
+        if (\App\Models\Setting::get('enquiry_autoreply') !== '0') {
+            try {
+                \Illuminate\Support\Facades\Mail::raw(cms('email.enquiry_ack_line') . "\n\n" . cms('email.signature'), fn ($m) => $m->to($data['email'])->subject(cms('email.enquiry_ack_subject')));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return back()->with('ok', cms('contact.thanks'));
     }

@@ -165,6 +165,10 @@ class ContentRegistry
                 'email.reset_line' => ['Password reset: message', 'textarea', 'We received a request to reset your password. The link works for 60 minutes. If you did not ask for this, ignore this email.'],
                 'email.reset_button' => ['Password reset: button', 'text', 'Set a new password'],
                 'email.signature' => ['Signature', 'text', 'The {site_name} team'],
+                'email.enquiry_ack_subject' => ['Contact form auto-reply: subject', 'text', 'We got your message - {site_name}'],
+                'email.enquiry_ack_line' => ['Contact form auto-reply: message', 'textarea', 'Thanks for writing to us. A real person from our team will reply within one US business day. If you are planning a product run, you can also send a free sourcing request at headfordsourcing.com/register and get factory quotes with the full US landed cost.'],
+                'email.factory_nudge_subject' => ['New factory reminder (day 3 and 7): subject', 'text', 'Add your products to get US buyer requests - {site_name}'],
+                'email.factory_nudge_line' => ['New factory reminder: message', 'textarea', 'Namaste! Thank you for registering your factory with {site_name}. US buyers choose factories by their products, so please add 3-5 of your best products with clear photos and FOB prices. After that our team will check your documents and plan a factory visit. Add products here:'],
             ]],
             'blog' => ['label' => 'Blog page', 'fields' => [
                 'seo.blog.title' => ['Search title', 'text', 'Sourcing guides for US brands'],
