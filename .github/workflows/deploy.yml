@@ -73,7 +73,7 @@ jobs:
       - name: Update database and caches
         if: steps.ready.outputs.ok == 'true'
         run: |
-          url=$(grep '^APP_URL=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
+          url=$(grep '^APP_URL=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r' | sed 's#/*$##')
           pw=$(grep '^STAGING_PASSWORD=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
           key=$(grep '^APP_KEY=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
           token=$(python3 -c "import hmac,hashlib,base64,sys; k=sys.argv[1]; k=base64.b64decode(k[7:]) if k.startswith('base64:') else k.encode(); print(hmac.new(k,b'headford-deploy-finish',hashlib.sha256).hexdigest())" "$key")
@@ -85,7 +85,7 @@ jobs:
       - name: Check the site answers
         if: steps.ready.outputs.ok == 'true'
         run: |
-          url=$(grep '^APP_URL=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
+          url=$(grep '^APP_URL=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r' | sed 's#/*$##')
           pw=$(grep '^STAGING_PASSWORD=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
           auth=""; [ -n "$pw" ] && auth="-u headford:$pw"
           for p in /up / /how-it-works /landed-cost-calculator /blog /login; do
