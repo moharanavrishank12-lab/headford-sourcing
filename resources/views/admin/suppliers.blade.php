@@ -11,7 +11,7 @@
   <tbody>
   @forelse ($suppliers as $s)
     <tr>
-      <td><b>{{ $s->name }}</b><br><span class="small muted">{{ $s->gstin ?: 'no GSTIN' }}{{ $s->iec ? ' · IEC ' . $s->iec : '' }}</span></td>
+      <td><b>{{ $s->name }}</b><br><span class="small muted">{{ $s->gstin ?: 'no GSTIN' }}{{ $s->iec ? ' · IEC ' . $s->iec : '' }}@if ($s->signup_source)<br>came from: {{ $s->signup_source }}@endif</span></td>
       <td class="small">{{ $s->displayName() }}</td>
       <td>{{ collect([$s->city, $s->state])->filter()->join(', ') }}</td>
       <td><span class="badge {{ ['verified' => 'badge-ok', 'pending' => 'badge-warn', 'rejected' => 'badge-bad'][$s->docs_status] ?? 'badge-grey' }}">{{ $s->docsLabel() }}</span></td>

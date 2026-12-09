@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Supplier extends Model
 {
-    protected $fillable = ['name', 'public_alias', 'category_id', 'country', 'state', 'city', 'products', 'about', 'moq', 'years_in_business', 'workers', 'gstin', 'iec', 'docs_status', 'field_score', 'visited_on', 'is_verified', 'is_public', 'approval', 'internal_notes'];
+    protected $fillable = ['name', 'public_alias', 'category_id', 'country', 'state', 'city', 'products', 'about', 'moq', 'years_in_business', 'workers', 'gstin', 'iec', 'docs_status', 'field_score', 'visited_on', 'is_verified', 'is_public', 'approval', 'internal_notes', 'signup_source'];
 
     protected $casts = ['is_verified' => 'boolean', 'is_public' => 'boolean', 'visited_on' => 'date', 'field_score' => 'integer'];
 

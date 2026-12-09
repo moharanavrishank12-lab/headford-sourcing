@@ -211,3 +211,14 @@ d = json.loads(g.open(r).read()); check(d.get("ok") is True, "deploy finish work
 # Factory sign-up is visible in the header on every page
 c, h, _ = req(g, "GET", "/how-it-works")
 check('class="btn btn-blue btn-sm nav-factory' in h and "/supplier/register" in h and 'class="factory-strip"' in h, "factory join button and phone bar in the header")
+
+# Factory invite links remember where a factory came from
+sc = client()
+c, h, _ = req(sc, "GET", "/supplier/register?src=scout-agra-wa")
+c, h, final = req(sc, "POST", "/supplier/register", {"_token": tok(h), "name": "Scout Test", "company": "Scout Leather Co", "email": "scout.factory@headfordsourcing.local",
+    "phone": "+91 9000000002", "state": "Uttar Pradesh", "city": "Agra", "category_id": "1", "products": "Leather bags", "gstin": "09AACCS1234K1Z5", "iec": "AACCS1234K",
+    "password": "ScoutTest2026", "password_confirmation": "ScoutTest2026", "terms": "1", "company_url": ""})
+c, h, _ = req(adm, "GET", "/admin/factories")
+check("came from: scout-agra-wa" in h, "admin sees which invite link brought a factory")
+c, h, _ = req(sc, "GET", "/supplier/register?src=<script>")
+check(c == 200, "bad invite code ignored safely")

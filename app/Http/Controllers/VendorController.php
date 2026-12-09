@@ -22,8 +22,12 @@ class VendorController extends Controller
 
     /* ---------- Registration ---------- */
 
-    public function showRegister()
+    public function showRegister(Request $request)
     {
+        // Remember which invite link the factory came from (letters, numbers and dashes only).
+        if (preg_match('/^[a-z0-9][a-z0-9\-]{0,59}$/i', (string) $request->query('src'))) {
+            $request->session()->put('signup_source', strtolower($request->query('src')));
+        }
         return view('vendor.register', ['categories' => Category::active()->get(), 'states' => self::INDIAN_STATES]);
     }
 
@@ -51,9 +55,10 @@ class VendorController extends Controller
             return back()->withErrors(['gstin' => 'This GSTIN is already registered. If it is your company, ask the existing account holder or contact support.'])->withInput($request->except('password', 'password_confirmation'));
         }
 
-        $user = DB::transaction(function () use ($data) {
+        $source = $request->session()->pull('signup_source');
+        $user = DB::transaction(function () use ($data, $source) {
             $supplier = Supplier::create([
-                'name' => $data['company'], 'category_id' => $data['category_id'], 'country' => 'India',
+                'name' => $data['company'], 'category_id' => $data['category_id'], 'country' => 'India', 'signup_source' => $source,
                 'state' => $data['state'], 'city' => $data['city'], 'products' => ContactGuard::mask($data['products']),
                 'gstin' => strtoupper($data['gstin']), 'iec' => isset($data['iec']) ? strtoupper($data['iec']) : null,
                 'docs_status' => 'pending', 'is_verified' => false, 'is_public' => false, 'approval' => 'pending',

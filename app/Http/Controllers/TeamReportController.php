@@ -62,6 +62,12 @@ class TeamReportController extends Controller
                 'factories_waiting_visit' => Supplier::where('docs_status', 'verified')->whereNull('visited_on')->count(),
                 'orders_waiting_inspection' => Order::where('status', 'inspection')->whereNull('inspection_result')->pluck('order_number'),
             ],
+            'factory_scout' => [
+                'new_factory_signups_by_source' => $in(Supplier::query())->get(['signup_source'])->countBy(fn ($s) => $s->signup_source ?: 'direct'),
+                'factory_signups_last_7_days' => Supplier::where('created_at', '>=', now()->subDays(7))->count(),
+                'factories_waiting_jiten_approval' => Supplier::where('approval', 'pending')->count(),
+                'approved_factories_total' => Supplier::where('approval', 'approved')->count(),
+            ],
             'support' => [
                 'products_hidden_for_review' => Product::where('flagged', true)->count(),
             ],
