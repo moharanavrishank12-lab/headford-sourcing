@@ -38,12 +38,12 @@ Sab check karne ke baad live app banta hai (STAGING_PASSWORD khaali).
 Kuch galat ho: Cloudways Deployment via Git mein pichla commit chuno ya GitHub par revert karo, phir Pull.
 
 ## 3b. Autopilot (bina AI ke chalne wala kaam)
-Website khud har 15 minute check karti hai (GitHub ka "Autopilot" schedule) aur jo kaam due hai woh karti hai:
+Website khud har ghante check karti hai (GitHub ka "Autopilot" schedule) aur jo kaam due hai woh karti hai:
 health check + alert (har ghante), naye factories ko day 3/7 reminder (11:00 IST), CEO daily report email (21:00 IST),
 safai (03:30 IST), contact form ka turant auto-reply. Admin > Autopilot: on/off, report kis email par jaye, Run now, history.
 Claude subscription na ho tab bhi yeh chalta rahega. Claude roz in rules aur templates ko sudharta hai (naya version GitHub se aata hai).
 GitHub ka schedule 60 din bina kisi push ke band ho jaata hai; tab Actions > Autopilot > Enable workflow dabana, ya Cloudways Cron mein
-`php artisan autopilot:tick` har 15 minute.
+`php artisan autopilot:tick` har ghante.
 
 ## 4. AI teams cloud par
 Har team ek Claude skill hai (`headford-sourcing-tech/finance/marketing/sales/support/field`).

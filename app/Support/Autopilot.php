@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Mail;
 
 /**
  * Autopilot: the fixed, rule-based daily work of every team, done by the website itself
- * (no AI needed). A "tick" every 15 minutes (GitHub schedule or a server cron) runs whatever is due.
+ * (no AI needed). A "tick" every hour (GitHub schedule or a server cron) runs whatever is due.
  * Times are India time. Each job can be switched off in Admin > Autopilot.
  */
 class Autopilot

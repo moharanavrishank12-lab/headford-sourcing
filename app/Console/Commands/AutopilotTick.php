@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Support\Autopilot;
 use Illuminate\Console\Command;
 
-/** For a server cron instead of the GitHub schedule: php artisan autopilot:tick (every 15 minutes). */
+/** For a server cron instead of the GitHub schedule: php artisan autopilot:tick (every hour). */
 class AutopilotTick extends Command
 {
     protected $signature = 'autopilot:tick';

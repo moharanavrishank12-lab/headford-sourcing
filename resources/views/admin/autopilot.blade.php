@@ -1,10 +1,10 @@
 @extends('layouts.admin')
 @section('title', 'Autopilot')
 @section('content')
-<div class="page-head"><div><h1>Autopilot</h1><p class="muted" style="margin:6px 0 0;max-width:820px">The teams' fixed daily work, done by the website itself (no AI needed). It runs every 15 minutes and does whatever is due. India time.</p></div></div>
+<div class="page-head"><div><h1>Autopilot</h1><p class="muted" style="margin:6px 0 0;max-width:820px">The teams' fixed daily work, done by the website itself (no AI needed). It checks once an hour and does whatever is due. India time.</p></div></div>
 
 <div class="card" style="max-width:920px;margin-bottom:18px">
-  <p style="margin:0">@if ($lastTick)<span class="badge badge-ok">Running</span> last check {{ \Illuminate\Support\Carbon::parse($lastTick)->format('d M, h:i A') }} IST @else<span class="badge badge-warn">Not started yet</span> waiting for the first 15-minute check @endif
+  <p style="margin:0">@if ($lastTick)<span class="badge badge-ok">Running</span> last check {{ \Illuminate\Support\Carbon::parse($lastTick)->format('d M, h:i A') }} IST @else<span class="badge badge-warn">Not started yet</span> waiting for the first hourly check @endif
   &middot; Daily report goes to: <b>{{ $reportTo ?? 'nobody yet (add an email below)' }}</b></p>
 </div>
 

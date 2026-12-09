@@ -1,10 +1,10 @@
 name: Autopilot
 
-# Every 15 minutes: asks each site (test and live) to run the teams' fixed work that is due.
+# Every hour (at :07): asks each site (test and live) to run the teams' fixed work that is due.
 # Uses the same environment secret as Deploy (ENV_FILE); skips a site whose secrets are not set.
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7 * * * *'
   workflow_dispatch:
 
 jobs:
