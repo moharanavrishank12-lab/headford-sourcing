@@ -30,6 +30,7 @@
       <div class="side-label">Setup</div>
       <a href="{{ route('admin.categories') }}" class="{{ request()->routeIs('admin.categories*') ? 'active' : '' }}">Categories & US duty</a>
       <a href="{{ route('admin.settings') }}" class="{{ request()->routeIs('admin.settings*') ? 'active' : '' }}">Rates & settings</a>
+      <a href="{{ route('admin.teams') }}" class="{{ request()->routeIs('admin.teams*') ? 'active' : '' }}">AI teams</a>
       <a href="{{ route('admin.autopilot') }}" class="{{ request()->routeIs('admin.autopilot*') ? 'active' : '' }}">Autopilot</a>
       <a href="{{ route('admin.maintenance') }}" class="{{ request()->routeIs('admin.maintenance*') ? 'active' : '' }}">Updates</a>
       <a href="{{ route('admin.activity') }}" class="{{ request()->routeIs('admin.activity*') ? 'active' : '' }}">Activity log</a>

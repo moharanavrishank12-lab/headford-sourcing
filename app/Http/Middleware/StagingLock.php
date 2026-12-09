@@ -18,7 +18,8 @@ class StagingLock
         if ($pass === '') {
             return $next($request);
         }
-        if ($request->is('up')) {
+        // Token-locked machine doors (they check their own secret).
+        if ($request->is('up') || $request->is('api/teams/*') || $request->is('autopilot/tick') || $request->is('deploy/finish') || $request->is('team-report')) {
             return $next($request);
         }
         if (! (hash_equals('headford', (string) $request->getUser()) && hash_equals($pass, (string) $request->getPassword()))) {

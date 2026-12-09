@@ -247,3 +247,49 @@ c, h, _ = req(g, "GET", "/contact")
 req(g, "POST", "/contact", {"_token": tok(h), "name": "Amy", "email": "amy@brand.example", "message": "We sell leather bags, need a factory.", "company_url": ""})
 check("We got your message" in open(LOG, encoding="utf-8", errors="replace").read(), "contact form sends an instant auto-reply")
 c, h, _ = req(adm, "GET", "/admin/autopilot"); check("Ceo Report" in h and "Factory Nudges" in h, "autopilot history shows the runs")
+
+# AI teams: brain, work and log live in the website database
+def api(method, path, body=None, token=TT):
+    r = urllib.request.Request(B + path, data=(json.dumps(body).encode() if body is not None else None), method=method,
+                               headers={"Authorization": "Bearer " + token, "Accept": "application/json", "Content-Type": "application/json"})
+    try:
+        resp = g.open(r); return resp.status, json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        return e.code, {}
+c, d = api("GET", "/api/teams/brain?team=scout", token="wrong-token"); check(c == 404, "team API refuses a wrong secret")
+c, d = api("GET", "/api/teams/brain?team=scout")
+check(c == 200 and len(d["jiten_rules"]) >= 6 and len(d["playbook"]) >= 4, "team brain served from the website (rules + playbook)")
+c, d = api("POST", "/api/teams/items", {"team": "scout", "items": [
+    {"type": "factory", "title": "Agra Real Leather <script>alert(1)</script>", "status": "draft_ready", "score": 8,
+     "data": {"city": "Agra", "source_url": "javascript:alert(2)", "public_email": "info@agrareal.example", "email_subject": "US brands looking for bag makers", "email_body": "Namaste..."}},
+    {"type": "factory", "title": "Kanpur Trader Co", "status": "not_fit", "score": 3, "data": {"city": "Kanpur"}}]})
+check(c == 200 and d["created"] == 2, "team saves its work into the website")
+c, d = api("POST", "/api/teams/items", {"team": "scout", "items": [{"type": "factory", "title": "agra real leather <script>alert(1)</script>", "status": "found"}]})
+check(d.get("updated") == 1 and d.get("created") == 0, "same factory is never added twice")
+c, d = api("POST", "/api/teams/items", {"team": "scout", "items": [{"type": "factory", "title": "X", "status": "approved"}]})
+check(c == 422, "AI cannot mark its own work approved")
+c, h, _ = req(adm, "GET", "/admin/teams"); check(c == 200 and "AI teams" in h, "teams dashboard opens")
+c, h, _ = req(adm, "GET", "/admin/teams/work?team=scout")
+check("Agra Real Leather &lt;script&gt;" in h and "<script>alert(1)" not in h, "team work list shows names safely")
+iid = re.search(r'/admin/teams/work/(\d+)"><b>Agra', h).group(1)
+c, h, _ = req(adm, "GET", f"/admin/teams/work/{iid}"); check('href="javascript' not in h and "info@agrareal.example" in h, "unsafe links from AI are dropped")
+c, h, _ = post_to(adm, f"/admin/teams/work/{iid}", f"/admin/teams/work/{iid}", {"status": "rejected", "jiten_note": "too generic, mention their wallets", "email_subject": "x", "email_body": "y"})
+check("Saved: Rejected" in h, "Jiten rejects a draft with a reason")
+c, d = api("POST", "/api/teams/items", {"team": "scout", "items": [{"type": "factory", "title": "Agra Real Leather <script>alert(1)</script>", "status": "draft_ready"}]})
+check(d.get("unchanged_jiten_decided") == 1, "AI cannot undo Jiten's decision")
+c, d = api("GET", "/api/teams/items?team=scout"); check(any(i.get("jiten_note") == "too generic, mention their wallets" for i in d["items"]), "team reads Jiten's feedback")
+c, d = api("POST", "/api/teams/notes/learnings", {"team": "scout", "lines": ["a", "b", "c", "d"]}); check(c == 422, "max 3 learnings per run")
+c, d = api("POST", "/api/teams/notes/learnings", {"team": "scout", "lines": ["2026-12-10: CLE directory gave real factories"]}); check(d.get("added") == 1, "team adds a learning")
+c, h, _ = req(adm, "GET", "/admin/teams/brain"); check("CLE directory gave real factories" in h, "learning visible in the brain page")
+jid = re.search(r'/admin/teams/brain/(\d+)" class="card brain-row">\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="team" value="all">', h)
+rule_id = re.findall(r'action="http://127\.0\.0\.1:8123/admin/teams/brain/(\d+)"', h)[0]
+c, d = api("POST", "/api/teams/review", {"team": "scout", "remove_ids": [int(rule_id)]}); check(d.get("removed") == 0, "AI can never remove Jiten's rules")
+c, d = api("POST", "/api/teams/runs", {"team": "scout", "summary": "researched 2, fit 1", "needs_jiten": "approve batch (1 invite)", "numbers": {"researched": 2}})
+c, h, _ = req(adm, "GET", "/admin/teams"); check("approve batch (1 invite)" in h and "researched 2, fit 1" in h, "dashboard shows the run and what needs Jiten")
+c, d = api("POST", "/api/teams/items", {"team": "marketing", "items": [{"type": "guide", "title": "Leather wallet manufacturer in India", "status": "draft_ready",
+    "data": {"slug": "leather-wallet-manufacturer-india", "meta_description": "How US brands find and check leather wallet makers in India.", "body": "## Why India\n\nText. <script>x</script>"}}]})
+c, h, _ = req(adm, "GET", "/admin/teams/work?team=marketing"); gid = re.search(r'/admin/teams/work/(\d+)"><b>Leather wallet', h).group(1)
+c, h, final = post_to(adm, f"/admin/teams/work/{gid}", f"/admin/teams/work/{gid}/blog", {})
+check("/admin/posts/" in final and "Guide copied into Blog" in h, "approved guide goes into Blog as a draft in one click")
+c, h, _ = req(g, "GET", "/blog/leather-wallet-manufacturer-india"); check(c == 404, "copied guide stays a draft until Jiten publishes")
+c, h, final = req(buyer, "GET", "/admin/teams"); check("/admin/teams" not in final or c in (403, 404), "only admin sees the teams")

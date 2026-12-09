@@ -11,16 +11,26 @@ use App\Http\Controllers\VendorController;
 use Illuminate\Support\Facades\Route;
 
 // One-time installer (only works while INSTALL_KEY is set in .env, and only once)
-Route::get('/install', InstallController::class)->middleware('throttle:10,1');
+Route::get('/install', InstallController::class)->middleware('throttle:install');
 
 // Finishing step of the GitHub deploy (secret header, no page)
-Route::post('/deploy/finish', [\App\Http\Controllers\DeployController::class, 'finish'])->middleware('throttle:10,1')->name('deploy.finish');
+Route::post('/deploy/finish', [\App\Http\Controllers\DeployController::class, 'finish'])->middleware('throttle:deploy')->name('deploy.finish');
 
 // Autopilot tick (secret header): the teams' fixed daily work, done by the site
-Route::post('/autopilot/tick', \App\Http\Controllers\AutopilotTickController::class)->middleware('throttle:20,1')->name('autopilot.tick');
+Route::post('/autopilot/tick', \App\Http\Controllers\AutopilotTickController::class)->middleware('throttle:autopilot')->name('autopilot.tick');
+
+// AI teams' door into the company database (secret token; JSON)
+Route::prefix('api/teams')->middleware('throttle:teamapi')->controller(\App\Http\Controllers\TeamApiController::class)->group(function () {
+    Route::get('/brain', 'brain');
+    Route::get('/items', 'items');
+    Route::post('/items', 'saveItems');
+    Route::post('/notes/{kind}', 'addNotes')->where('kind', 'learnings|suggestions');
+    Route::post('/review', 'review');
+    Route::post('/runs', 'logRun');
+});
 
 // Daily numbers for the AI teams (secret token, read-only)
-Route::get('/team-report', \App\Http\Controllers\TeamReportController::class)->middleware('throttle:30,1')->name('team.report');
+Route::get('/team-report', \App\Http\Controllers\TeamReportController::class)->middleware('throttle:teamreport')->name('team.report');
 
 // Public pages
 Route::get('/', [PageController::class, 'home'])->name('home');
@@ -60,8 +70,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 // Email confirmation
 Route::middleware('auth')->group(function () {
     Route::get('/verify-email', [AuthController::class, 'verifyNotice'])->name('verification.notice');
-    Route::get('/verify-email/{id}/{hash}', [AuthController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
-    Route::post('/verify-email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:3,1')->name('verification.send');
+    Route::get('/verify-email/{id}/{hash}', [AuthController::class, 'verify'])->middleware(['signed', 'throttle:verify'])->name('verification.verify');
+    Route::post('/verify-email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:resend')->name('verification.send');
 });
 
 // Buyer area (US brands)
@@ -99,10 +109,20 @@ Route::middleware(['auth', 'admin', 'admin.secure'])->prefix('admin')->name('adm
     Route::get('/two-factor', [TwoFactorController::class, 'setup'])->name('2fa.setup');
     Route::get('/autopilot', [\App\Http\Controllers\Admin\AutopilotController::class, 'index'])->name('autopilot');
     Route::post('/autopilot', [\App\Http\Controllers\Admin\AutopilotController::class, 'settings'])->name('autopilot.settings');
-    Route::post('/autopilot/run/{job}', [\App\Http\Controllers\Admin\AutopilotController::class, 'runNow'])->where('job', '[a-z_]+')->middleware('throttle:10,1')->name('autopilot.run');
+    Route::post('/autopilot/run/{job}', [\App\Http\Controllers\Admin\AutopilotController::class, 'runNow'])->where('job', '[a-z_]+')->middleware('throttle:autopilotrun')->name('autopilot.run');
     Route::get('/autopilot/runs/{run}', [\App\Http\Controllers\Admin\AutopilotController::class, 'show'])->name('autopilot.show');
+    Route::get('/teams', [\App\Http\Controllers\Admin\TeamsController::class, 'dashboard'])->name('teams');
+    Route::get('/teams/work', [\App\Http\Controllers\Admin\TeamsController::class, 'items'])->name('teams.items');
+    Route::get('/teams/work/{item}', [\App\Http\Controllers\Admin\TeamsController::class, 'show'])->name('teams.item');
+    Route::post('/teams/work/{item}', [\App\Http\Controllers\Admin\TeamsController::class, 'decide'])->name('teams.decide');
+    Route::post('/teams/work/{item}/blog', [\App\Http\Controllers\Admin\TeamsController::class, 'toBlog'])->name('teams.toblog');
+    Route::get('/teams/brain', [\App\Http\Controllers\Admin\TeamsController::class, 'brain'])->name('teams.brain');
+    Route::post('/teams/brain', [\App\Http\Controllers\Admin\TeamsController::class, 'saveNote'])->name('teams.note.store');
+    Route::post('/teams/brain/{note}', [\App\Http\Controllers\Admin\TeamsController::class, 'saveNote'])->name('teams.note.update');
+    Route::delete('/teams/brain/{note}', [\App\Http\Controllers\Admin\TeamsController::class, 'deleteNote'])->name('teams.note.delete');
+    Route::get('/teams/log', [\App\Http\Controllers\Admin\TeamsController::class, 'runs'])->name('teams.runs');
     Route::get('/updates', [\App\Http\Controllers\Admin\MaintenanceController::class, 'show'])->name('maintenance');
-    Route::post('/updates', [\App\Http\Controllers\Admin\MaintenanceController::class, 'update'])->middleware('throttle:5,1')->name('maintenance.update');
+    Route::post('/updates', [\App\Http\Controllers\Admin\MaintenanceController::class, 'update'])->middleware('throttle:maintenance')->name('maintenance.update');
     Route::post('/two-factor', [TwoFactorController::class, 'confirm'])->middleware('throttle:twofactor')->name('2fa.confirm');
     Route::post('/two-factor/codes', [TwoFactorController::class, 'regenerateCodes'])->name('2fa.codes');
 });
@@ -147,7 +167,7 @@ Route::middleware(['auth', 'admin', 'admin.secure'])->prefix('admin')->name('adm
     Route::get('/content/history/{key}', 'history')->where('key', '[a-z0-9_.]+')->name('content.history');
     Route::post('/content/reset/{key}', 'reset')->where('key', '[a-z0-9_.]+')->name('content.reset');
     Route::post('/content/restore/{revision}', 'restore')->name('content.restore');
-    Route::post('/content/preview', 'preview')->middleware('throttle:60,1')->name('content.preview');
+    Route::post('/content/preview', 'preview')->middleware('throttle:preview')->name('content.preview');
     Route::get('/content/{group}', 'edit')->where('group', '[a-z]+')->name('content.edit');
     Route::post('/content/{group}', 'update')->where('group', '[a-z]+')->name('content.update');
     Route::get('/faqs', 'faqs')->name('faqs');
