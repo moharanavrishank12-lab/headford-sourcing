@@ -47,6 +47,9 @@ if changed:
     shutil.rmtree("_upload")
 for i in range(0, len(removed), 200):
     lftp("; ".join(f'rm -f "{REMOTE}/{p}"' for p in removed[i:i + 200]), check=False)
+# Folders Laravel writes into (their contents are never uploaded, so make sure they exist).
+lftp("; ".join(f"mkdir -p -f {REMOTE}/{d}" for d in ["storage/framework/sessions", "storage/framework/views", "storage/framework/cache/data",
+     "storage/logs", "storage/app/public", "bootstrap/cache", "public/uploads/products", "public/uploads/rfqs", "public/uploads/media"]), check=False)
 lftp(f"chmod 600 {REMOTE}/.env", check=False)
 with open("new-manifest.txt", "w") as m:
     for p in sorted(new): m.write(f"{new[p]}  {p}\n")
