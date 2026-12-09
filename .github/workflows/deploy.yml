@@ -89,7 +89,8 @@ jobs:
           pw=$(grep '^STAGING_PASSWORD=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
           auth=""; [ -n "$pw" ] && auth="-u headford:$pw"
           for p in /up / /how-it-works /landed-cost-calculator /blog /login; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' $auth "$url$p")
+            code=$(curl -s -o page.html -w '%{http_code}' -H "Cache-Control: no-cache" $auth "$url$p?nocache=$GITHUB_RUN_ID")
             echo "$p -> $code"; [ "$code" = "200" ] || { echo "::error::$p answered $code"; exit 1; }
+            [ "$p" = "/up" ] || grep -q 'HeadFord' page.html || { echo "::error::$p is not the HeadFord site (another page is being served)"; exit 1; }
           done
           echo "::notice::Deployed to $url"

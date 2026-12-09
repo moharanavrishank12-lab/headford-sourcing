@@ -50,6 +50,9 @@ for i in range(0, len(removed), 200):
 # Folders Laravel writes into (their contents are never uploaded, so make sure they exist).
 lftp("; ".join(f"mkdir -p -f {REMOTE}/{d}" for d in ["storage/framework/sessions", "storage/framework/views", "storage/framework/cache/data",
      "storage/logs", "storage/app/public", "bootstrap/cache", "public/uploads/products", "public/uploads/rfqs", "public/uploads/media"]), check=False)
+# Cloudways puts a sample index.php in public_html; the site lives in public/, so remove it.
+if not os.path.exists("index.php"):
+    lftp(f"rm -f {REMOTE}/index.php", check=False)
 lftp(f"chmod 600 {REMOTE}/.env", check=False)
 with open("new-manifest.txt", "w") as m:
     for p in sorted(new): m.write(f"{new[p]}  {p}\n")
