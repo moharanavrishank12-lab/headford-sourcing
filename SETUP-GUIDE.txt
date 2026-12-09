@@ -1,0 +1,182 @@
+HEADFORD SOURCING PLATFORM - SETUP GUIDE (Cloudways, bina coding ke)
+=====================================================================
+
+Is zip mein poora platform hai (Laravel 11 + MySQL):
+  - Website (US brands ke liye): home, how it works, products, factories,
+    India vs China landed cost calculator, US import rules, contact, legal pages
+  - Buyer dashboard (US brand): sourcing request, quotes, order tracking
+  - Supplier dashboard (Indian factory): buyer requests, quotes in INR/USD,
+    products, company profile
+  - Admin panel (aap): requests, factory approval, quote review, orders,
+    product review, US duty/tariff settings, activity log
+
+ZIP KO PRIVATE RAKHO: isme .env file mein secret key hai.
+
+---------------------------------------------------
+STEP 1: Cloudways par application banao
+---------------------------------------------------
+  1. Cloudways > Applications > Add Application.
+  2. Server: aapka existing server. Application type: "Laravel".
+     Name: HeadFord Sourcing.
+  3. Application > Domain Management: headfordsourcing.com add karo
+     (primary). Domain ke DNS mein A record Cloudways server IP pe.
+  4. Application > SSL Certificate: Let's Encrypt install karo (https).
+  5. Server > Settings & Packages: PHP 8.2 ya 8.3.
+
+---------------------------------------------------
+STEP 2: Database details note karo
+---------------------------------------------------
+  Application > Access Details > MySQL Access:
+  DB Name, Username, Password note karo. Host: localhost.
+
+---------------------------------------------------
+STEP 3: Files upload karo
+---------------------------------------------------
+  1. Application > Access Details > Application Credentials se SFTP
+     username/password lo (FileZilla Windows pe chalega).
+  2. FileZilla se public_html folder ke andar ki purani default files hatao
+     aur is zip ke "headfordsourcing" folder ke ANDAR ki saari files
+     public_html mein upload karo (app, public, vendor, .env, .htaccess...).
+  3. Application > Application Settings > "Webroot": public_html/public
+     set karo. (Sabse safe tareeka.)
+
+---------------------------------------------------
+STEP 4: .env file bharo
+---------------------------------------------------
+FileZilla mein public_html/.env file edit karo (hidden files dikhao):
+  DB_DATABASE=   (Step 2 ka DB name)
+  DB_USERNAME=   (Step 2 ka username)
+  DB_PASSWORD=   (Step 2 ka password)
+  MAIL_PASSWORD= (Google Workspace no-reply@ mailbox ka App Password)
+  INSTALL_KEY=   (koi lambi secret word, jaise hfs-install-58213)
+Save karo.
+
+Email ke liye: Google Workspace mein no-reply@headfordsourcing.com banao,
+uspe 2-Step Verification on karo, phir Security > App passwords se
+16 letter ka password banao. Wahi MAIL_PASSWORD mein daalo.
+
+---------------------------------------------------
+STEP 5: Ek click install
+---------------------------------------------------
+  Browser mein kholo:
+  https://headfordsourcing.com/install?key=WAHI_INSTALL_KEY
+  "Done" aayega. Installer khud band ho jaata hai. .env mein INSTALL_KEY=
+  khaali bhi kar do.
+
+  Agar "500 error" aaye: Cloudways > Application > Application Settings >
+  "Reset File Permission" dabao aur dobara try karo.
+
+---------------------------------------------------
+STEP 6: Admin ka pehla login (phone saath rakho)
+---------------------------------------------------
+  https://headfordsourcing.com/login
+  Email: admin@headfordsourcing.local   Password: ChangeMe@123
+  1. Naya password (10+ characters, capital + small + number) aur apna
+     asli email daalo.
+  2. Google/Microsoft Authenticator se QR scan karo, 6-digit code daalo.
+     8 BACKUP CODES likh kar safe rakho.
+
+Phir:
+  3. Rates & settings: tariff (India +10% abhi), USD-INR rate, MPF limits,
+     WhatsApp number, support email. Har mahine tariff check karo.
+  4. Categories & US duty: har category ka US base duty apne US customs
+     broker se confirm karo. Abhi ke rates shuruati andaaze hain.
+  5. Factories: dono "Demo ..." factories delete karo (unke demo products
+     bhi hat jaayenge).
+  6. People: "Demo Buyer" ko Pause karo (Demo Factory login factory delete
+     karte hi pause ho jaata hai).
+
+Demo logins (sirf dekhne ke liye, live se pehle hatao):
+  Factory: vendor@headfordsourcing.local / ChangeMe@123  -> /supplier
+  Buyer:   buyer@headfordsourcing.local  / ChangeMe@123  -> /dashboard
+
+---------------------------------------------------
+STEP 7: Spam protection (free, 5 minute)
+---------------------------------------------------
+  dash.cloudflare.com > Turnstile > Add widget > headfordsourcing.com >
+  Managed. Site key + Secret key ko Admin > Rates & settings mein daalo.
+
+---------------------------------------------------
+LAUNCH SE PEHLE (zaroori)
+---------------------------------------------------
+  [ ] Buyer terms, Supplier terms, Privacy page ek lawyer se check karwao
+      (abhi yeh achhe drafts hain, legal advice nahi).
+  [ ] US duty rates customs broker se confirm.
+  [ ] Demo data hataya.
+  [ ] Ek test: apne doosre email se buyer account, ek request, admin se
+      "Send to factories", factory se quote, approve, accept, order update.
+  [ ] Cloudways > Backups: daily backup on.
+
+---------------------------------------------------
+SECURITY / LOOPHOLE PROTECTION JO LAGI HAI
+---------------------------------------------------
+  - Buyer factory ka asli naam nahi dekhta (sirf "Leather goods factory,
+    Agra" jaisa naam), factory buyer ka naam/email/target price nahi dekhti.
+  - Quotes, products, profile, buyer request mein phone/email/website/
+    WhatsApp automatic hat jaate hain; aisa product admin review tak chhupa.
+  - Buyer request factories ko tabhi dikhti hai jab admin "Send to
+    factories" dabaye.
+  - Factory sirf valid, unique GSTIN se register; admin approval tabhi jab
+    documents verified; Verified badge sirf field score 7+ pe.
+  - GSTIN/IEC/naam badla toh dobara verification.
+  - Profit rules: minimum order value aur minimum margin se kam quote
+    rukta hai (admin "Send anyway" tick kare toh log mein likha jaata hai).
+  - Order "Shipped" tabhi jab inspection PASS aur fee poori paid.
+  - Ek request pe ek hi order (double click se do order nahi bante).
+  - Har photo dobara save hoti hai: GPS/EXIF data aur chhupa code hat jaata.
+  - Admin: zabardasti naya password + 2-step login + backup codes.
+  - Email confirmation, forgot password, captcha, speed limits, security
+    headers, activity log, installer ek baar ke baad band.
+  - Website editor: koi bhi text/FAQ/blog mein daala gaya hacking code
+    (script, javascript: link) sirf saada text ban jaata hai; menu mein
+    sirf apni site ke ya https:// links; colors sirf #rrggbb; images
+    sirf Images library se; "image bomb" (chhoti file, bahut badi photo)
+    rukti hai; jo image site pe lagi hai woh delete nahi hoti; draft aur
+    scheduled post bahar walon ko nahi dikhte; har badlav activity log
+    mein.
+
+---------------------------------------------------
+WEBSITE KHUD BADLO (bina code, bina tech team)
+---------------------------------------------------
+  Admin > menu mein "WEBSITE" section:
+  - Page texts: har page ka har shabd (home, how it works, products,
+    factories, calculator, US rules, contact, sign-up pages, footer,
+    Google title/description, legal pages, emails ka text). Badlo > Save.
+    Har save ka purana version "History" mein; "Use this version" se
+    wapas. "Back to original" se shuru wala text.
+  - {fee_rate} {min_fee} {min_order} {india_tariff} {china_tariff}
+    {inspection_fee} {factory_count} {site_name} {year} jaise shabd khud
+    bharte hain. Rates & settings mein fee/tariff badla toh poori site
+    par apne aap sahi ho jaata hai.
+  - Blog & pages: guides likho (Google se buyers aate hain), naye pages
+    (About us, Case studies). Draft = chhupa, Published = live, aage ki
+    date = us din apne aap live. Draft ko admin "Preview" se dekh sakta.
+  - FAQs: home, how it works, factory sign-up page ke sawaal-jawaab.
+  - Menus: upar ka menu aur footer ke links.
+  - Images: photo ek baar upload karo, phir logo/hero/blog mein use karo.
+  - Logo & colors: logo aur 4 brand colors ("Back to original colors").
+  - Fees, tariff, WhatsApp number: Admin > Rates & settings.
+  Dhyan do: Buyer/Supplier terms badalte hi terms ka version badal jaata
+  hai (naye signups naya version accept karte hain). Lawyer se check
+  karwa ke hi badlo.
+  Pehle se 2 DRAFTS bane hain: ek blog guide aur "About us" page. Padh ke
+  Publish karo, phir Menus mein "About us" link jodo.
+
+---------------------------------------------------
+ROZ KA KAAM (admin)
+---------------------------------------------------
+  - Buyer requests: nayi request check karo > "Send to factories".
+  - Request page: factory quotes review > "Approve and send to buyer".
+  - Factories: nayi factory > documents check > field visit > score >
+    Approve.
+  - Product review: chhupe products aur photos dekho.
+  - Orders: har active order pe har hafte ek update (Overview mein
+    "Weekly updates overdue" dikhta hai).
+  - Factory ka bank detail buyer ko tabhi do jab pehli 50% fee aa jaaye.
+
+NAYA VERSION AANE PAR (GitHub se)
+---------------------------------------------------
+  GitHub Actions green > Cloudways "Deployment via Git" > Pull >
+  Admin > Updates > "Apply updates". Poora tareeka: docs/CLOUD-PLAN.md
+
+KUCH GALAT HO TOH: storage/logs/laravel.log file Claude ko bhejo.

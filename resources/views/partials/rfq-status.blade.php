@@ -1,0 +1,1 @@
+<span class="badge {{ ['new' => 'badge-blue', 'sourcing' => 'badge-orange', 'quoted' => 'badge-warn', 'accepted' => 'badge-ok', 'closed' => 'badge-grey', 'cancelled' => 'badge-bad'][$rfq->status] ?? 'badge-grey' }}">{{ $rfq->statusLabel() }}</span>
