@@ -207,3 +207,7 @@ key = [l.split("=", 1)[1].strip().strip('"') for l in open(APP + "/.env") if l.s
 kb = base64.b64decode(key[7:]) if key.startswith("base64:") else key.encode()
 r = urllib.request.Request(B + "/deploy/finish", data=b"version=abc123", method="POST", headers={"X-Deploy-Token": hmac.new(kb, b"headford-deploy-finish", hashlib.sha256).hexdigest(), "Accept": "application/json"})
 d = json.loads(g.open(r).read()); check(d.get("ok") is True, "deploy finish works with the right secret")
+
+# Factory sign-up is visible in the header on every page
+c, h, _ = req(g, "GET", "/how-it-works")
+check('class="btn btn-blue btn-sm nav-factory' in h and "/supplier/register" in h and 'class="factory-strip"' in h, "factory join button and phone bar in the header")

@@ -40,7 +40,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=6">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=7">
   @include('partials.theme')
 </head>
 <body>
@@ -58,11 +58,19 @@
         <form method="post" action="{{ route('logout') }}">@csrf<button class="btn btn-ghost btn-sm" type="submit">Log out</button></form>
       @else
         <a href="{{ route('login') }}">Log in</a>
+        @if (($factoryCta = cms('site.header_factory_cta')) !== '')
+          <a href="{{ route('vendor.register') }}" class="btn btn-blue btn-sm nav-factory {{ request()->routeIs('vendor.register') ? 'active' : '' }}">{{ $factoryCta }}</a>
+        @endif
         <a href="{{ route('register') }}" class="btn btn-primary btn-sm">{{ cms('site.header_cta') }}</a>
       @endauth
     </nav>
   </div>
 </header>
+@guest
+  @if (($factoryCta = cms('site.header_factory_cta')) !== '' && ! request()->routeIs('vendor.register'))
+    <div class="factory-strip"><a href="{{ route('vendor.register') }}">{{ cms('site.factory_strip_lead') }} <span>{{ cms('site.factory_strip_link') }} &rarr;</span></a></div>
+  @endif
+@endguest
 
 <main>
   @hasSection('flush')

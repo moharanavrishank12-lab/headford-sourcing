@@ -16,7 +16,10 @@ class ContentRegistry
             'site' => ['label' => 'Whole site (header, footer, brand)', 'fields' => [
                 'site.tagline' => ['Tagline (under the logo in the footer)', 'textarea', 'Verified Indian factories for US ecommerce brands. A division of HeadFord Interactive, Milrose Lane, Monsey, NY 10952.'],
                 'site.logo' => ['Logo image (leave empty for the built-in mark)', 'image', ''],
-                'site.header_cta' => ['Header button text', 'text', 'Get factory quotes'],
+                'site.header_cta' => ['Header button for buyers', 'text', 'Get factory quotes'],
+                'site.header_factory_cta' => ['Header button for factories and exporters (empty = hidden)', 'text', 'Factory? Join free'],
+                'site.factory_strip_lead' => ['Phone/tablet bar under the header: first part', 'text', 'Indian factory or exporter?'],
+                'site.factory_strip_link' => ['Phone/tablet bar under the header: link text', 'text', 'Join free, get US orders'],
                 'site.announcement' => ['Announcement bar (top of every page; empty = hidden)', 'text', ''],
                 'site.footer_col1_title' => ['Footer column 1 title', 'text', 'For brands'],
                 'site.footer_col2_title' => ['Footer column 2 title', 'text', 'Company'],
