@@ -3,7 +3,7 @@ name: Deploy
 # TEST copy: goes up by itself every time "Website checks" passes on main.
 # LIVE site: only when Jiten presses "Run workflow" and picks "live".
 # Server details live in GitHub > Settings > Environments (test / live) as secrets:
-#   SSH_HOST, SSH_USER, SSH_PASSWORD  (Cloudways > Application > Access Details > Application Credentials)
+#   SSH_HOST, SSH_USER, SSH_PASSWORD  (Cloudways > Application > Access Details > Application Credentials; SFTP only)
 #   ENV_FILE                           (the whole private .env file, pasted as it is)
 on:
   workflow_run:
@@ -61,32 +61,26 @@ jobs:
       - name: Prepare files
         if: steps.ready.outputs.ok == 'true'
         run: |
-          sudo apt-get -qq update && sudo apt-get -qq install -y sshpass rsync > /dev/null
+          sudo apt-get -qq update && sudo apt-get -qq install -y lftp > /dev/null
           printf '%s\n' "$ENV_FILE" > .env
           grep -q '^APP_KEY=base64:' .env || { echo "::error::ENV_FILE has no APP_KEY"; exit 1; }
           cp .htaccess.root .htaccess
 
-      - name: Send files to the server
+      - name: Send changed files to the server (SFTP)
         if: steps.ready.outputs.ok == 'true'
-        run: |
-          SSH="sshpass -e ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20"
-          rsync -rlz --delete --chmod=D755,F644 -e "$SSH" \
-            --exclude '.git/' --exclude '.github/' --exclude 'tests/' --exclude 'node_modules/' \
-            --exclude '/database/*.sqlite' --exclude '/storage/logs/*.log' \
-            --exclude '/storage/framework/sessions/*' --exclude '/storage/framework/cache/data/*' --exclude '/storage/framework/views/*' \
-            --exclude '/storage/app/installed.lock' --exclude '/storage/app/private/' \
-            --exclude '/public/uploads/products/' --exclude '/public/uploads/rfqs/' --exclude '/public/uploads/media/' \
-            ./ "$SSH_USER@$SSH_HOST:public_html/"
-          $SSH "$SSH_USER@$SSH_HOST" 'chmod 600 public_html/.env'
+        run: python3 .github/deploy_sftp.py
 
       - name: Update database and caches
         if: steps.ready.outputs.ok == 'true'
         run: |
-          sshpass -e ssh -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" 'set -e; cd public_html
-            mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs public/uploads
-            php artisan migrate --force
-            if [ ! -f storage/app/installed.lock ]; then php artisan db:seed --force && date > storage/app/installed.lock; echo "First install done"; fi
-            php artisan optimize:clear'
+          url=$(grep '^APP_URL=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
+          pw=$(grep '^STAGING_PASSWORD=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
+          key=$(grep '^APP_KEY=' .env | cut -d= -f2- | tr -d '"' | tr -d '\r')
+          token=$(python3 -c "import hmac,hashlib,base64,sys; k=sys.argv[1]; k=base64.b64decode(k[7:]) if k.startswith('base64:') else k.encode(); print(hmac.new(k,b'headford-deploy-finish',hashlib.sha256).hexdigest())" "$key")
+          auth=""; [ -n "$pw" ] && auth="-u headford:$pw"
+          code=$(curl -s -o finish.json -w '%{http_code}' $auth -X POST -H "X-Deploy-Token: $token" -H "Accept: application/json" --data "version=${GITHUB_SHA}" "$url/deploy/finish")
+          echo "finish -> $code"; cat finish.json | head -c 2000; echo
+          [ "$code" = "200" ] || { echo "::error::Finishing step answered $code. Check that APP_URL in ENV_FILE is the app address and the webroot is right."; exit 1; }
 
       - name: Check the site answers
         if: steps.ready.outputs.ok == 'true'

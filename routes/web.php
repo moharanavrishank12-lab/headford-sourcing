@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Route;
 // One-time installer (only works while INSTALL_KEY is set in .env, and only once)
 Route::get('/install', InstallController::class)->middleware('throttle:10,1');
 
+// Finishing step of the GitHub deploy (secret header, no page)
+Route::post('/deploy/finish', [\App\Http\Controllers\DeployController::class, 'finish'])->middleware('throttle:10,1')->name('deploy.finish');
+
 // Daily numbers for the AI teams (secret token, read-only)
 Route::get('/team-report', \App\Http\Controllers\TeamReportController::class)->middleware('throttle:30,1')->name('team.report');
 

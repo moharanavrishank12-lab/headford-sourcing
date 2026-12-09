@@ -196,3 +196,14 @@ check("@" not in raw_rep and "jane" not in raw_rep.lower() and "GST" not in raw_
 c, h, _ = req(adm, "GET", "/admin/updates"); check(c == 200 and "Database is up to date" in h, "updates page shows the database is current")
 c, h, _ = post_to(adm, "/admin/updates", "/admin/updates", {}); check("already up to date" in h, "apply-updates button works")
 c, h, final = req(buyer, "GET", "/admin/updates"); check("/admin/updates" not in final or c in (403, 404), "only admin can apply updates")
+
+# Deploy finishing step is locked
+c, h, _ = req(g, "POST", "/deploy/finish", {"version": "x"}, accept="application/json"); check(c == 404, "deploy finish refuses calls without the secret")
+r = urllib.request.Request(B + "/deploy/finish", data=b"version=x", method="POST", headers={"X-Deploy-Token": "nope", "Accept": "application/json"})
+try: code = g.open(r).status
+except urllib.error.HTTPError as e: code = e.code
+check(code == 404, "deploy finish refuses a wrong secret")
+key = [l.split("=", 1)[1].strip().strip('"') for l in open(APP + "/.env") if l.startswith("APP_KEY=")][0]
+kb = base64.b64decode(key[7:]) if key.startswith("base64:") else key.encode()
+r = urllib.request.Request(B + "/deploy/finish", data=b"version=abc123", method="POST", headers={"X-Deploy-Token": hmac.new(kb, b"headford-deploy-finish", hashlib.sha256).hexdigest(), "Accept": "application/json"})
+d = json.loads(g.open(r).read()); check(d.get("ok") is True, "deploy finish works with the right secret")
