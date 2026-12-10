@@ -310,7 +310,7 @@ class AdminController extends Controller
             'iec' => ['nullable', 'string', 'regex:/^[A-Z0-9]{10}$/i'],
             'docs_status' => ['required', Rule::in(array_keys(Supplier::DOCS))],
             'field_score' => 'nullable|integer|min:0|max:10',
-            'visited_on' => 'nullable|date|before_or_equal:today',
+            'visited_on' => 'nullable|date|before_or_equal:' . now('Asia/Kolkata')->toDateString(), // India date: visits happen in India
             'internal_notes' => 'nullable|string|max:3000',
         ]);
         $data['gstin'] = isset($data['gstin']) ? strtoupper($data['gstin']) : null;

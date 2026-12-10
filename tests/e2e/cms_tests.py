@@ -262,3 +262,12 @@ check(c == 201 and "/admin/posts/" in d.get("edit_url", ""), "ops hands over a g
 c, h, _ = req(g, "GET", "/blog/leather-wallet-guide"); check(c == 404, "handed-over guide stays a draft until Jiten publishes")
 c, h, _ = req(adm, "GET", "/admin/posts"); check("Leather wallet guide" in h or "Leather wallet &lt;b&gt;" in h or "Leather wallet guide" in h.replace("&lt;b&gt;", "").replace("&lt;/b&gt;", ""), "draft visible in website admin")
 c, h, _ = req(g, "GET", "/admin/teams"); check(c == 404 or "/login" in _, "no teams module inside the website")
+# Factory Scout: Ops hands over a found factory as a hidden, pending listing
+fd = {"name": "Scout Test Leathers", "city": "Kanpur", "state": "Uttar Pradesh", "category": "leather belts", "products": "leather belts, wallets",
+      "gstin": "09AABPU3355R1ZX", "public_email": "info@example.com", "source_url": "https://example.com/list", "notes": "From a test", "score": 8, "ops_ref": 7}
+c, d = api("POST", "/api/ops/factory-draft", fd, token="wrong-token"); check(c == 404, "factory door refuses a wrong secret")
+c, d = api("POST", "/api/ops/factory-draft", fd); check(c == 201 and "/admin/factories/" in d.get("edit_url", ""), "ops hands over a scouted factory as a pending listing")
+c2, d2 = api("POST", "/api/ops/factory-draft", fd); check(c2 == 200 and d2.get("existing") and d2.get("id") == d.get("id"), "same factory is never listed twice")
+c, h, _ = req(adm, "GET", "/admin/factories?approval=pending"); check("Scout Test Leathers" in h and "factory-scout" in h, "scouted factory waits in Admin > Factories")
+c, h, _ = req(g, "GET", "/factories"); check("Scout Test Leathers" not in h, "scouted factory is hidden until approved")
+c, d = api("POST", "/api/ops/factory-draft", {"name": ""}); check(c == 422, "factory door rejects an empty name")

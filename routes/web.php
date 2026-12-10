@@ -21,6 +21,7 @@ Route::post('/autopilot/tick', \App\Http\Controllers\AutopilotTickController::cl
 
 // HeadFord Ops (separate app) may hand over a guide as a blog draft only (secret token)
 Route::post('/api/ops/blog-draft', [\App\Http\Controllers\OpsLinkController::class, 'blogDraft'])->middleware('throttle:teamapi');
+Route::post('/api/ops/factory-draft', [\App\Http\Controllers\OpsLinkController::class, 'factoryDraft'])->middleware('throttle:teamapi');
 
 // Daily numbers for the AI teams (secret token, read-only)
 Route::get('/team-report', \App\Http\Controllers\TeamReportController::class)->middleware('throttle:teamreport')->name('team.report');
