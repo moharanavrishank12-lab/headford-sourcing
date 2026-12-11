@@ -277,3 +277,14 @@ c, d = api("POST", "/api/ops/factory-draft", dict(fd, decision="reject")); check
 c, d = api("POST", "/api/ops/factory-draft", {"name": "Brand New Live Mills", "city": "Jaipur", "category": "cushion covers", "decision": "live"}); check(c == 201 and d.get("state") == "approved", "a new find that meets the criteria is listed live at once")
 c, d = api("POST", "/api/ops/factory-draft", {"name": "Not For Us Traders", "city": "Agra", "decision": "reject"}); check(d.get("skipped"), "a find that does not fit HFS is never listed")
 c, d = api("POST", "/api/ops/factory-draft", {"name": "Wait Mills", "city": "Jaipur", "decision": "pending"}); c, d = api("POST", "/api/ops/factory-draft", {"name": "Wait Mills", "city": "Jaipur", "decision": "reject"}); check(d.get("state") == "rejected", "a pending find that stops fitting is rejected")
+# SEO team: may change search titles/descriptions only, with length rules and a stale-value guard
+c, d = api("GET", "/api/ops/seo-fields"); check(c == 200 and "seo.home.title" in d.get("fields", {}) and "category.leather-bags.description" in d["fields"] and "home.hero_title" not in d["fields"], "SEO team sees only search fields")
+old = d["fields"]["seo.products.description"]["value"]
+new_desc = "Leather bags, wallets, belts and block-print home textiles from Indian factories. See FOB prices in USD, MOQs and full US landed cost."
+c, d = api("POST", "/api/ops/seo-fields", {"key": "seo.products.description", "value": new_desc, "old_value": old, "reason": "test"}); check(c == 200 and d.get("changed"), "SEO team updates a search description")
+c, h, _ = req(g, "GET", "/products"); check(new_desc[:60] in h, "new description is live on the page")
+c, d = api("POST", "/api/ops/seo-fields", {"key": "seo.products.description", "value": new_desc + " x", "old_value": old}); check(c == 409, "stale old value is refused (never overwrites Jiten's edit)")
+c, d = api("POST", "/api/ops/seo-fields", {"key": "seo.home.title", "value": "Short", "old_value": ""}); check(c == 422, "too-short title refused")
+c, d = api("POST", "/api/ops/seo-fields", {"key": "home.hero_title", "value": "Hacked headline here", "old_value": ""}); check(c == 422, "non-SEO field refused")
+c, d = api("POST", "/api/ops/seo-fields", {"key": "category.leather-bags.title", "value": "Leather bag manufacturers in India", "old_value": ""}); check(c == 200 and d.get("changed"), "SEO team sets a category search title")
+c, d = api("POST", "/api/ops/seo-fields", {"key": "seo.products.description", "value": old, "old_value": new_desc}); check(c == 200, "a change can be undone")

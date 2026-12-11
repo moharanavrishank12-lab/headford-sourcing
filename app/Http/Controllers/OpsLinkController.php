@@ -129,4 +129,61 @@ class OpsLinkController extends Controller
 
         return $slug ? Category::where('slug', $slug)->value('id') : null;
     }
+
+    /* ---------- SEO team: search titles and descriptions only ---------- */
+
+    /** Every field the SEO team may change: CMS search titles/descriptions and category SEO. */
+    private function seoFields(): array
+    {
+        $out = [];
+        foreach (\App\Support\ContentRegistry::fields() as $key => $f) {
+            if ($key === 'seo.default_description' || preg_match('/^seo\.[a-z_]+\.(title|description)$/', $key)) {
+                $out[$key] = ['label' => $f['label'], 'kind' => str_ends_with($key, 'title') ? 'title' : 'description', 'value' => \App\Support\Cms::t($key)];
+            }
+        }
+        foreach (Category::orderBy('sort')->get() as $c) {
+            $out["category.{$c->slug}.title"] = ['label' => "Category {$c->name}: search title", 'kind' => 'title', 'value' => (string) $c->seo_title];
+            $out["category.{$c->slug}.description"] = ['label' => "Category {$c->name}: search description", 'kind' => 'description', 'value' => (string) $c->seo_description];
+        }
+
+        return $out;
+    }
+
+    public function seoList(Request $request)
+    {
+        $this->guard($request);
+
+        return response()->json(['ok' => true, 'rules' => ['title' => '10-60 characters (page title adds " | HeadFord Sourcing")', 'description' => '70-160 characters'], 'fields' => $this->seoFields()]);
+    }
+
+    /** One change at a time. old_value must match what is live now, so Jiten's own edits are never overwritten blindly. */
+    public function seoChange(Request $request)
+    {
+        $this->guard($request);
+        $in = $request->validate(['key' => 'required|string|max:120', 'value' => 'required|string|max:400', 'old_value' => 'present|nullable|string|max:400', 'reason' => 'nullable|string|max:300']);
+        $fields = $this->seoFields();
+        abort_unless(isset($fields[$in['key']]), 422, 'This field is not one the SEO team may change.');
+        $f = $fields[$in['key']];
+        $value = trim(preg_replace('/\s+/', ' ', strip_tags($in['value'])));
+        [$min, $max] = $f['kind'] === 'title' ? [10, 60] : [70, 160];
+        $len = mb_strlen($value);
+        if ($len < $min || $len > $max) {
+            return response()->json(['ok' => false, 'message' => "Length {$len}: a {$f['kind']} must be {$min}-{$max} characters."], 422);
+        }
+        if (trim((string) $in['old_value']) !== trim($f['value'])) {
+            return response()->json(['ok' => false, 'message' => 'The live value changed since you read it (maybe Jiten edited it). Read the fields again.', 'live_value' => $f['value']], 409);
+        }
+        if ($value === $f['value']) {
+            return response()->json(['ok' => true, 'changed' => false]);
+        }
+        if (str_starts_with($in['key'], 'category.')) {
+            [, $slug, $kind] = explode('.', $in['key']);
+            Category::where('slug', $slug)->update([$kind === 'title' ? 'seo_title' : 'seo_description' => $value]);
+        } else {
+            \App\Support\Cms::save($in['key'], $value, null);
+        }
+        ActivityLog::record('ops_seo_change', 'SEO team changed ' . $f['label'] . (isset($in['reason']) ? ': ' . Str::limit(strip_tags($in['reason']), 150) : ''));
+
+        return response()->json(['ok' => true, 'changed' => true, 'key' => $in['key'], 'old_value' => $f['value'], 'value' => $value]);
+    }
 }
