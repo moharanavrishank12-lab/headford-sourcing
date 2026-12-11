@@ -141,7 +141,7 @@ class OpsLinkController extends Controller
                 $out[$key] = ['label' => $f['label'], 'kind' => str_ends_with($key, 'title') ? 'title' : 'description', 'value' => \App\Support\Cms::t($key)];
             }
         }
-        foreach (Category::orderBy('sort')->get() as $c) {
+        foreach (Category::orderBy('sort_order')->orderBy('id')->get() as $c) {
             $out["category.{$c->slug}.title"] = ['label' => "Category {$c->name}: search title", 'kind' => 'title', 'value' => (string) $c->seo_title];
             $out["category.{$c->slug}.description"] = ['label' => "Category {$c->name}: search description", 'kind' => 'description', 'value' => (string) $c->seo_description];
         }
