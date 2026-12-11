@@ -16,7 +16,7 @@
     <div class="grid grid-4">
       @foreach ($products as $p)
         <div class="card product-card">
-          <div class="ph">@if ($p->image_path)<img src="{{ asset('uploads/' . $p->image_path) }}" alt="{{ $p->name }}" loading="lazy">@else{{ mb_strtoupper(mb_substr($p->name, 0, 1)) }}@endif</div>
+          <div class="ph">@if ($p->image_path)<img src="{{ asset('uploads/' . $p->image_path) }}" alt="{{ $p->name }}" loading="lazy">@elseif ($ci = $p->category?->imageUrl())<img src="{{ $ci }}" alt="{{ $p->category->name }} (illustration)" loading="lazy"><span class="ph-tag">Illustration</span>@else{{ mb_strtoupper(mb_substr($p->name, 0, 1)) }}@endif</div>
           <div class="pc-body">
             <b>{{ $p->name }}</b>
             <span class="price">{{ $p->priceLabel() }} <span class="small muted">FOB</span></span>

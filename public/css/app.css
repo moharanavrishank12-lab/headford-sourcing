@@ -336,3 +336,6 @@ body:has(.wa-float) .site-footer { padding-bottom: 88px; }
 .cat-fig { margin: 0 0 4px; }
 .cat-fig .cat-img { margin-bottom: 4px; }
 .cat-fig figcaption { font-size: .72rem; color: var(--muted, #6b7280); margin-bottom: 10px; }
+
+.product-card .ph { position: relative; }
+.ph-tag { position: absolute; left: 8px; bottom: 8px; font-family: var(--font-body, inherit); font-size: .68rem; font-weight: 600; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.85); color: #333; }
