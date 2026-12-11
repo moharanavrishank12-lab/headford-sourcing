@@ -11,8 +11,10 @@ use Illuminate\Support\Str;
 
 /**
  * The website's side of the link with HeadFord Ops (a separate app). Ops may only hand over a guide
- * as a blog DRAFT, or a factory found by the Factory Scout as a PENDING listing that nobody can see
- * until Jiten verifies its documents and approves it. It can never publish, edit or delete anything.
+ * as a blog DRAFT, or a factory found by the Factory Scout. A scouted factory that meets HFS's criteria
+ * (decided in Ops) goes live straight away, without the Verified badge, which still needs a factory visit;
+ * the others wait as pending or are rejected. Ops can only change factories the Scout itself listed and
+ * that are still pending: it never touches a factory that registered itself or one Jiten already decided.
  * Locked by TEAM_REPORT_TOKEN.
  */
 class OpsLinkController extends Controller
@@ -60,7 +62,9 @@ class OpsLinkController extends Controller
             'notes' => 'nullable|string|max:3000',
             'score' => 'nullable|integer|min:0|max:10',
             'ops_ref' => 'nullable|integer',
+            'decision' => 'nullable|in:pending,live,reject',
         ]);
+        $decision = $in['decision'] ?? 'pending';
         $clean = fn ($v) => trim(strip_tags((string) $v));
         $name = $clean($in['name']);
         $city = $clean($in['city'] ?? '');
@@ -72,13 +76,24 @@ class OpsLinkController extends Controller
             ?? Supplier::whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
                 ->when($city !== '', fn ($q) => $q->whereRaw('LOWER(city) = ?', [mb_strtolower($city)]))->first();
         if ($existing) {
-            return response()->json(['ok' => true, 'existing' => true, 'id' => $existing->id, 'edit_url' => route('admin.suppliers.edit', $existing)]);
+            if ($existing->signup_source === 'factory-scout' && $existing->approval === 'pending' && $decision !== 'pending') {
+                $live = $decision === 'live';
+                $existing->update(['approval' => $live ? 'approved' : 'rejected', 'is_public' => $live]);
+                ActivityLog::record($live ? 'ops_factory_live' : 'ops_factory_rejected', ($live ? 'Factory Scout find went live (meets HFS criteria): ' : 'Factory Scout find rejected (does not fit HFS now): ') . Str::limit($existing->name, 80));
+            }
+
+            return response()->json(['ok' => true, 'existing' => true, 'id' => $existing->id, 'state' => $existing->approval, 'edit_url' => route('admin.suppliers.edit', $existing)]);
         }
+        if ($decision === 'reject') {
+            return response()->json(['ok' => true, 'existing' => false, 'skipped' => true, 'state' => 'rejected', 'edit_url' => '']);
+        }
+        $live = $decision === 'live';
 
         $source = $clean($in['source_url'] ?? '');
         $email = $clean($in['public_email'] ?? '');
         $notes = implode("\n", array_filter([
-            'FOUND BY FACTORY SCOUT (AI) - the factory has NOT registered or agreed yet. Verify before approving.',
+            $live ? 'FOUND BY FACTORY SCOUT (AI) and put live because it meets HFS criteria. The factory has NOT registered itself yet and is NOT visited (no Verified badge).'
+                : 'FOUND BY FACTORY SCOUT (AI) - the factory has NOT registered itself yet. Verify before approving.',
             isset($in['score']) ? 'Scout score: ' . $in['score'] . '/10' : null,
             $email !== '' ? 'Public email: ' . $email : null,
             preg_match('#^https?://#i', $source) ? 'Found on: ' . $source : null,
@@ -91,12 +106,12 @@ class OpsLinkController extends Controller
             'name' => $name, 'city' => $city ?: null, 'state' => $clean($in['state'] ?? '') ?: null, 'country' => 'India',
             'category_id' => $this->categoryFor($clean(($in['category'] ?? '') . ' ' . ($in['products'] ?? ''))),
             'products' => $clean($in['products'] ?? $in['category'] ?? '') ?: null, 'about' => $clean($in['about'] ?? '') ?: null,
-            'gstin' => $gstin, 'docs_status' => 'pending', 'approval' => 'pending', 'is_verified' => false, 'is_public' => false,
+            'gstin' => $gstin, 'docs_status' => 'pending', 'approval' => $live ? 'approved' : 'pending', 'is_verified' => false, 'is_public' => $live,
             'signup_source' => 'factory-scout', 'internal_notes' => mb_substr($notes, 0, 2900),
         ]);
-        ActivityLog::record('ops_factory_draft', 'Factory found by the Factory Scout, waiting for approval: ' . Str::limit($name, 80));
+        ActivityLog::record($live ? 'ops_factory_live' : 'ops_factory_draft', ($live ? 'Factory Scout find went live (meets HFS criteria): ' : 'Factory found by the Factory Scout, waiting for approval: ') . Str::limit($name, 80));
 
-        return response()->json(['ok' => true, 'existing' => false, 'id' => $supplier->id, 'edit_url' => route('admin.suppliers.edit', $supplier)], 201);
+        return response()->json(['ok' => true, 'existing' => false, 'id' => $supplier->id, 'state' => $supplier->approval, 'edit_url' => route('admin.suppliers.edit', $supplier)], 201);
     }
 
     private function categoryFor(string $text): ?int
