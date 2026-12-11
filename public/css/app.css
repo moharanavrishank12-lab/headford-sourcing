@@ -329,3 +329,9 @@ body:has(.wa-float) .site-footer { padding-bottom: 88px; }
   .factory-strip a span { text-decoration: underline; text-decoration-color: var(--blue-line); text-underline-offset: 3px; }
 }
 
+
+/* Category illustrations (home category cards, factory cards) */
+.cat-img { display: block; width: 100%; aspect-ratio: 4/3; height: auto; object-fit: cover; border-radius: calc(var(--radius) - 4px); margin-bottom: 12px; background: var(--blue-soft); }
+.cat-fig { margin: 0 0 4px; }
+.cat-fig .cat-img { margin-bottom: 4px; }
+.cat-fig figcaption { font-size: .72rem; color: var(--muted, #6b7280); margin-bottom: 10px; }

@@ -7,6 +7,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
+    /** Illustration for the category (public/images/categories/<slug>.jpg), or null when none is added. */
+    public function imageUrl(): ?string
+    {
+        $file = 'images/categories/' . $this->slug . '.jpg';
+
+        return is_file(public_path($file)) ? asset($file) . '?v=' . filemtime(public_path($file)) : null;
+    }
+
     public function seoTitle(): string
     {
         return $this->seo_title ?: $this->name . ' from India';

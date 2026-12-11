@@ -62,6 +62,7 @@
     <div class="grid grid-3" style="margin-top:24px">
       @foreach ($categories as $c)
         <a class="card card-link" href="{{ route('products', ['category' => $c->slug]) }}">
+          @if ($img = $c->imageUrl())<img class="cat-img" src="{{ $img }}" alt="{{ $c->name }} made in India (illustration)" loading="lazy" width="400" height="300">@endif
           <h3>{{ $c->name }}</h3>
           <p class="muted small">{{ $c->short_description }}</p>
           @include('partials.compliance-badge', ['category' => $c])

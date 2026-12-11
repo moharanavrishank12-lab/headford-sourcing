@@ -14,6 +14,9 @@
     <div class="grid grid-3">
       @foreach ($factories as $f)
         <div class="card">
+          @if ($img = $f->category?->imageUrl())
+            <figure class="cat-fig"><img class="cat-img" src="{{ $img }}" alt="{{ $f->category->name }} (illustration)" loading="lazy" width="400" height="300"><figcaption>Illustration of the category, not this factory's own photo</figcaption></figure>
+          @endif
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>{{ $f->displayName() }}</h3>@include('partials.verify-badge', ['supplier' => $f])</div>
           <p class="small muted" style="margin-bottom:8px">{{ collect([$f->city, $f->state])->filter()->join(', ') }}{{ $f->category ? ' · ' . $f->category->name : '' }}</p>
           <p class="small">{{ \Illuminate\Support\Str::limit($f->products, 140) }}</p>
